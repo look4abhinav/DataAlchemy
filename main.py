@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -96,8 +97,12 @@ def process_files(files, progress_bar, status_text):
 			# Extract features from text
 			with st.spinner(f'Extracting specific features from {uploaded_file.name}...'):
 				extracted_features = agent.run_sync(f'{mp.EXTRACT_FEATURES}\n FEATURE: {features} \nTEXT: {pdf_text} ')
-				extracted_features = extracted_features.output.replace('```', '').replace('json', '')
-				extracted_features = eval(extracted_features)  # Convert string to dict
+				features_json = extracted_features.output.strip()
+				if features_json.startswith('```'):
+					features_json = features_json.removeprefix('```json').removeprefix('```').removesuffix('```').strip()
+				extracted_features = json.loads(features_json)
+				if not isinstance(extracted_features, dict):
+					raise ValueError('Extracted features must be a JSON object')
 				extracted_features['Source file'] = uploaded_file.name
 				data.append(extracted_features)
 
